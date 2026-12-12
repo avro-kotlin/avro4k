@@ -7,20 +7,31 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import org.apache.avro.Schema
 
 internal class ArrayBlockDirectDecoder(
-    private val arraySchema: Schema,
-    private val decodeFirstBlock: Boolean,
-    private val onCollectionSizeDecoded: (Int) -> Unit,
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
+    private lateinit var owner: AbstractAvroDirectDecoder
+    private lateinit var arraySchema: Schema
+    private var decodeFirstBlock = false
     override lateinit var currentWriterSchema: Schema
+
+    fun reset(
+        owner: AbstractAvroDirectDecoder,
+        arraySchema: Schema,
+        decodeFirstBlock: Boolean,
+    ): ArrayBlockDirectDecoder {
+        this.owner = owner
+        this.arraySchema = arraySchema
+        this.decodeFirstBlock = decodeFirstBlock
+        return this
+    }
 
     override fun decodeCollectionSize(descriptor: SerialDescriptor): Int {
         return if (decodeFirstBlock) {
             binaryDecoder.readArrayStart().toInt()
         } else {
             binaryDecoder.arrayNext().toInt()
-        }.also { onCollectionSizeDecoded(it) }
+        }.also { owner.decodedCollectionSize = it }
     }
 
     override fun beginElement(
@@ -40,20 +51,31 @@ internal class ArrayBlockDirectDecoder(
 }
 
 internal class MapBlockDirectDecoder(
-    private val mapSchema: Schema,
-    private val decodeFirstBlock: Boolean,
-    private val onCollectionSizeDecoded: (Int) -> Unit,
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
+    private lateinit var owner: AbstractAvroDirectDecoder
+    private lateinit var mapSchema: Schema
+    private var decodeFirstBlock = false
     override lateinit var currentWriterSchema: Schema
+
+    fun reset(
+        owner: AbstractAvroDirectDecoder,
+        mapSchema: Schema,
+        decodeFirstBlock: Boolean,
+    ): MapBlockDirectDecoder {
+        this.owner = owner
+        this.mapSchema = mapSchema
+        this.decodeFirstBlock = decodeFirstBlock
+        return this
+    }
 
     override fun decodeCollectionSize(descriptor: SerialDescriptor): Int {
         return if (decodeFirstBlock) {
             binaryDecoder.readMapStart().toInt()
         } else {
             binaryDecoder.mapNext().toInt()
-        }.also { onCollectionSizeDecoded(it) }
+        }.also { owner.decodedCollectionSize = it }
     }
 
     override fun beginElement(

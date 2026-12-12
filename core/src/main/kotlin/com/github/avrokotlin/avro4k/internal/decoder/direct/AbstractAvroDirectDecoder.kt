@@ -31,6 +31,12 @@ internal abstract class AbstractAvroDirectDecoder(
     abstract override var currentWriterSchema: Schema
     internal var decodedCollectionSize = -1
 
+    // Child decoders are reused: a decoder only has one active child at a time, so the children are allocated once per nesting depth
+    // instead of once per record, array or map.
+    private var arrayChild: ArrayBlockDirectDecoder? = null
+    private var mapChild: MapBlockDirectDecoder? = null
+    private var recordChild: RecordDirectDecoder? = null
+
     override val serializersModule: SerializersModule
         get() = avro.serializersModule
 
@@ -41,8 +47,7 @@ internal abstract class AbstractAvroDirectDecoder(
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T {
         decodeAndResolveUnion()
-        return SerializerLocatorMiddleware.apply(deserializer)
-            .deserialize(this)
+        return SerializerLocatorMiddleware.deserializeDirect(this, deserializer)
     }
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder {
@@ -50,13 +55,8 @@ internal abstract class AbstractAvroDirectDecoder(
             StructureKind.LIST ->
                 when (currentWriterSchema.type) {
                     Schema.Type.ARRAY ->
-                        ArrayBlockDirectDecoder(
-                            currentWriterSchema,
-                            decodeFirstBlock = decodedCollectionSize == -1,
-                            { decodedCollectionSize = it },
-                            avro,
-                            binaryDecoder
-                        )
+                        (arrayChild ?: ArrayBlockDirectDecoder(avro, binaryDecoder).also { arrayChild = it })
+                            .reset(this, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == -1)
 
                     else -> throw unsupportedWriterTypeError(Schema.Type.ARRAY)
                 }
@@ -64,13 +64,8 @@ internal abstract class AbstractAvroDirectDecoder(
             StructureKind.MAP ->
                 when (currentWriterSchema.type) {
                     Schema.Type.MAP ->
-                        MapBlockDirectDecoder(
-                            currentWriterSchema,
-                            decodeFirstBlock = decodedCollectionSize == -1,
-                            { decodedCollectionSize = it },
-                            avro,
-                            binaryDecoder
-                        )
+                        (mapChild ?: MapBlockDirectDecoder(avro, binaryDecoder).also { mapChild = it })
+                            .reset(this, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == -1)
 
                     Schema.Type.RECORD ->
                         RecordAsMapDirectDecoder(
@@ -84,7 +79,10 @@ internal abstract class AbstractAvroDirectDecoder(
 
             StructureKind.CLASS, StructureKind.OBJECT ->
                 when (currentWriterSchema.type) {
-                    Schema.Type.RECORD -> RecordDirectDecoder(currentWriterSchema, descriptor, avro, binaryDecoder)
+                    Schema.Type.RECORD ->
+                        (recordChild ?: RecordDirectDecoder(avro, binaryDecoder).also { recordChild = it })
+                            .reset(currentWriterSchema, descriptor)
+
                     else -> throw unsupportedWriterTypeError(Schema.Type.RECORD)
                 }
 

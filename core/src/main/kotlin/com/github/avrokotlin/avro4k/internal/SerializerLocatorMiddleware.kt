@@ -71,6 +71,33 @@ internal object SerializerLocatorMiddleware {
         return deserializer
     }
 
+    /**
+     * Same as `apply(deserializer).deserialize(decoder)`, without allocating an [AvroCollectionSerializer] for each collection.
+     */
+    @OptIn(InternalSerializationApi::class)
+    fun <T> deserializeDirect(
+        decoder: AbstractAvroDirectDecoder,
+        deserializer: DeserializationStrategy<T>,
+    ): T {
+        (deserializer as? KSerializer<*>)?.let(serializers::get)?.let { return (it as DeserializationStrategy<T>).deserialize(decoder) }
+        (deserializer as? AbstractCollectionSerializer<*, T, *>)?.let { return decodeDirectCollection(decoder, it) }
+
+        return deserializer.deserialize(decoder)
+    }
+
+    @OptIn(InternalSerializationApi::class)
+    fun <T> decodeDirectCollection(
+        decoder: AbstractAvroDirectDecoder,
+        serializer: AbstractCollectionSerializer<*, T, *>,
+    ): T {
+        var result: T? = null
+        decoder.decodedCollectionSize = -1
+        do {
+            result = serializer.merge(decoder, result)
+        } while (decoder.decodedCollectionSize > 0)
+        return result!!
+    }
+
     fun apply(descriptor: SerialDescriptor): SerialDescriptor {
         return descriptors[descriptor] ?: descriptor
     }
@@ -184,12 +211,7 @@ internal class AvroCollectionSerializer<T>(private val original: AbstractCollect
 
     override fun deserialize(decoder: Decoder): T {
         if (decoder is AbstractAvroDirectDecoder) {
-            var result: T? = null
-            decoder.decodedCollectionSize = -1
-            do {
-                result = original.merge(decoder, result)
-            } while (decoder.decodedCollectionSize > 0)
-            return result!!
+            return SerializerLocatorMiddleware.decodeDirectCollection(decoder, original)
         }
         return original.deserialize(decoder)
     }

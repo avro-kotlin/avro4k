@@ -63,16 +63,14 @@ internal object SerializerLocatorMiddleware {
         return serializer
     }
 
-    @OptIn(InternalSerializationApi::class)
     fun <T> apply(deserializer: DeserializationStrategy<T>): DeserializationStrategy<T> {
         (deserializer as? KSerializer<*>)?.let(serializers::get)?.let { return it as DeserializationStrategy<T> }
-        (deserializer as? AbstractCollectionSerializer<*, T, *>)?.let { return AvroCollectionSerializer(deserializer) }
 
         return deserializer
     }
 
     /**
-     * Same as `apply(deserializer).deserialize(decoder)`, without allocating an [AvroCollectionSerializer] for each collection.
+     * Deserializes with the serializers replaced by this middleware. A collection is merged block by block until the last block of the array or map.
      */
     @OptIn(InternalSerializationApi::class)
     fun <T> deserializeDirect(
@@ -201,25 +199,5 @@ private object AvroByteArraySerializer : AvroSerializer<ByteArray>(ByteArray::cl
     @OptIn(ExperimentalEncodingApi::class)
     override fun deserializeGeneric(decoder: Decoder): ByteArray {
         return Base64.Mime.decode(decoder.decodeString())
-    }
-}
-
-@OptIn(InternalSerializationApi::class)
-internal class AvroCollectionSerializer<T>(private val original: AbstractCollectionSerializer<*, T, *>) : KSerializer<T> {
-    override val descriptor: SerialDescriptor
-        get() = original.descriptor
-
-    override fun deserialize(decoder: Decoder): T {
-        if (decoder is AbstractAvroDirectDecoder) {
-            return SerializerLocatorMiddleware.decodeDirectCollection(decoder, original)
-        }
-        return original.deserialize(decoder)
-    }
-
-    override fun serialize(
-        encoder: Encoder,
-        value: T,
-    ) {
-        original.serialize(encoder, value)
     }
 }

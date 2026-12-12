@@ -31,8 +31,16 @@ internal abstract class AbstractAvroDirectDecoder(
     abstract override var currentWriterSchema: Schema
     internal var decodedCollectionSize = -1
 
-    // Child decoders are reused: a decoder only has one active child at a time, so the children are allocated once per nesting depth
-    // instead of once per record, array or map.
+    /**
+     * Child decoders ([arrayChild], [mapChild] and [recordChild]) are reused: they are allocated once per nesting depth instead of once
+     * per record, array or map.
+     *
+     * A child returned by [beginStructure] is valid until this decoder calls [beginStructure] again for the same kind of structure:
+     * that call resets the very same child instance. The generated serializers always finish a child (endStructure) before they
+     * decode the next element of this decoder, so this holds for them. Calling [beginStructure] on this decoder while a child
+     * is still open is not supported. It was not supported before the reuse either, as the child and its parent read from the same
+     * binary decoder, so the parent would read at the wrong stream position.
+     */
     private var arrayChild: ArrayBlockDirectDecoder? = null
     private var mapChild: MapBlockDirectDecoder? = null
     private var recordChild: RecordDirectDecoder? = null

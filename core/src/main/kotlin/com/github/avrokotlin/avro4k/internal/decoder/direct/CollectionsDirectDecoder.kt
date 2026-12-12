@@ -23,6 +23,7 @@ internal class ArrayBlockDirectDecoder(
         this.owner = owner
         this.arraySchema = arraySchema
         this.decodeFirstBlock = decodeFirstBlock
+        decodedCollectionSize = -1
         return this
     }
 
@@ -67,6 +68,7 @@ internal class MapBlockDirectDecoder(
         this.owner = owner
         this.mapSchema = mapSchema
         this.decodeFirstBlock = decodeFirstBlock
+        decodedCollectionSize = -1
         return this
     }
 

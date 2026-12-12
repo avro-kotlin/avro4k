@@ -43,6 +43,7 @@ internal class RecordDirectDecoder(
             resolvedDescriptor = descriptor
         }
         nextDecodingStepIndex = 0
+        decodedCollectionSize = -1
         return this
     }
 

@@ -10,20 +10,20 @@ internal class ArrayBlockDirectDecoder(
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
-    private lateinit var owner: AbstractAvroDirectDecoder
+    private lateinit var onCollectionSizeDecoded: (Int) -> Unit
     private lateinit var arraySchema: Schema
-    private var decodeFirstBlock = false
+    private var decodeFirstBlock = true
     override lateinit var currentWriterSchema: Schema
 
     fun reset(
-        owner: AbstractAvroDirectDecoder,
+        onCollectionSizeDecoded: (Int) -> Unit,
         arraySchema: Schema,
         decodeFirstBlock: Boolean,
     ): ArrayBlockDirectDecoder {
-        this.owner = owner
+        this.onCollectionSizeDecoded = onCollectionSizeDecoded
         this.arraySchema = arraySchema
         this.decodeFirstBlock = decodeFirstBlock
-        decodedCollectionSize = -1
+        decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
         return this
     }
 
@@ -32,7 +32,7 @@ internal class ArrayBlockDirectDecoder(
             binaryDecoder.readArrayStart().toInt()
         } else {
             binaryDecoder.arrayNext().toInt()
-        }.also { owner.decodedCollectionSize = it }
+        }.also(onCollectionSizeDecoded)
     }
 
     override fun beginElement(
@@ -55,20 +55,20 @@ internal class MapBlockDirectDecoder(
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
-    private lateinit var owner: AbstractAvroDirectDecoder
+    private lateinit var onCollectionSizeDecoded: (Int) -> Unit
     private lateinit var mapSchema: Schema
-    private var decodeFirstBlock = false
+    private var decodeFirstBlock = true
     override lateinit var currentWriterSchema: Schema
 
     fun reset(
-        owner: AbstractAvroDirectDecoder,
+        onCollectionSizeDecoded: (Int) -> Unit,
         mapSchema: Schema,
         decodeFirstBlock: Boolean,
     ): MapBlockDirectDecoder {
-        this.owner = owner
+        this.onCollectionSizeDecoded = onCollectionSizeDecoded
         this.mapSchema = mapSchema
         this.decodeFirstBlock = decodeFirstBlock
-        decodedCollectionSize = -1
+        decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
         return this
     }
 
@@ -77,7 +77,7 @@ internal class MapBlockDirectDecoder(
             binaryDecoder.readMapStart().toInt()
         } else {
             binaryDecoder.mapNext().toInt()
-        }.also { owner.decodedCollectionSize = it }
+        }.also(onCollectionSizeDecoded)
     }
 
     override fun beginElement(

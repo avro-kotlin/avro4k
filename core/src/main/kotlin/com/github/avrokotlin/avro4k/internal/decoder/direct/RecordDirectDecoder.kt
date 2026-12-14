@@ -20,7 +20,7 @@ internal class RecordDirectDecoder(
     binaryDecoder: Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
     private lateinit var writerRecordSchema: Schema
-    private lateinit var resolvedDescriptor: SerialDescriptor
+    private lateinit var descriptor: SerialDescriptor
 
     // from descriptor element index to schema field. The missing fields are at the end to decode the default values
     private lateinit var classDescriptor: SerializationWorkflow
@@ -37,13 +37,13 @@ internal class RecordDirectDecoder(
         writerRecordSchema: Schema,
         descriptor: SerialDescriptor,
     ): RecordDirectDecoder {
-        if (!::classDescriptor.isInitialized || writerRecordSchema !== this.writerRecordSchema || descriptor !== resolvedDescriptor) {
+        if (!::classDescriptor.isInitialized || writerRecordSchema !== this.writerRecordSchema || descriptor !== this.descriptor) {
             classDescriptor = avro.recordResolver.resolveFields(writerRecordSchema, descriptor)
             this.writerRecordSchema = writerRecordSchema
-            resolvedDescriptor = descriptor
+            this.descriptor = descriptor
         }
         nextDecodingStepIndex = 0
-        decodedCollectionSize = -1
+        decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
         return this
     }
 

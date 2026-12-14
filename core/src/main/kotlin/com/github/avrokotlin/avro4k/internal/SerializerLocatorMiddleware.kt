@@ -5,6 +5,7 @@ package com.github.avrokotlin.avro4k.internal
 import com.github.avrokotlin.avro4k.AvroDecoder
 import com.github.avrokotlin.avro4k.AvroEncoder
 import com.github.avrokotlin.avro4k.internal.decoder.direct.AbstractAvroDirectDecoder
+import com.github.avrokotlin.avro4k.internal.decoder.direct.COLLECTION_SIZE_NOT_DECODED_YET
 import com.github.avrokotlin.avro4k.serializer.AvroDuration
 import com.github.avrokotlin.avro4k.serializer.AvroDurationSerializer
 import com.github.avrokotlin.avro4k.serializer.AvroSerializer
@@ -72,33 +73,33 @@ internal object SerializerLocatorMiddleware {
     /**
      * Deserializes with the serializers replaced by this middleware. A collection is merged block by block until the last block of the array or map.
      *
-     * Keep a single `deserialize` call site here, taken on the result of [apply]. Measured with JMH: one `deserialize` call per branch
-     * made reading a list of small records about 20% slower and allocate more per operation.
+     * Keep a single `deserialize` call site, taken on the result of [apply]: with one call per branch, the JIT compiles the
+     * decoding hot path less efficiently (measured with JMH).
      */
     @OptIn(InternalSerializationApi::class)
-    fun <T> deserializeDirect(
+    fun <T> deserialize(
         decoder: AbstractAvroDirectDecoder,
         deserializer: DeserializationStrategy<T>,
     ): T {
         val resolved = apply(deserializer)
         if (resolved === deserializer) {
-            (deserializer as? AbstractCollectionSerializer<*, T, *>)?.let { return decodeDirectCollection(decoder, it) }
+            (deserializer as? AbstractCollectionSerializer<*, T, *>)?.let { return deserializeCollection(decoder, it) }
         }
 
         return resolved.deserialize(decoder)
     }
 
     @OptIn(InternalSerializationApi::class)
-    fun <T> decodeDirectCollection(
+    private fun <T> deserializeCollection(
         decoder: AbstractAvroDirectDecoder,
-        serializer: AbstractCollectionSerializer<*, T, *>,
+        original: AbstractCollectionSerializer<*, T, *>,
     ): T {
-        var result: T? = null
-        decoder.decodedCollectionSize = -1
-        do {
-            result = serializer.merge(decoder, result)
-        } while (decoder.decodedCollectionSize > 0)
-        return result!!
+        decoder.decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
+        var result: T = original.merge(decoder, null)
+        while (decoder.decodedCollectionSize > 0) {
+            result = original.merge(decoder, result)
+        }
+        return result
     }
 
     fun apply(descriptor: SerialDescriptor): SerialDescriptor {

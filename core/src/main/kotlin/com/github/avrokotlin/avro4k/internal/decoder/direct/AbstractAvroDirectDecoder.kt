@@ -23,27 +23,20 @@ import org.apache.avro.Schema
 import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericFixed
 
+internal const val COLLECTION_SIZE_NOT_DECODED_YET = -1
+
 @OptIn(ExperimentalSerializationApi::class)
 internal abstract class AbstractAvroDirectDecoder(
     internal val avro: Avro,
     protected val binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractInterceptingDecoder(), AvroDecoder {
     abstract override var currentWriterSchema: Schema
-    internal var decodedCollectionSize = -1
+    internal var decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
 
-    /**
-     * Child decoders ([arrayChild], [mapChild] and [recordChild]) are reused: they are allocated once per nesting depth instead of once
-     * per record, array or map.
-     *
-     * A child returned by [beginStructure] is valid until this decoder calls [beginStructure] again for the same kind of structure:
-     * that call resets the very same child instance. The generated serializers always finish a child (endStructure) before they
-     * decode the next element of this decoder, so this holds for them. Calling [beginStructure] on this decoder while a child
-     * is still open is not supported. It was not supported before the reuse either, as the child and its parent read from the same
-     * binary decoder, so the parent would read at the wrong stream position.
-     */
-    private var arrayChild: ArrayBlockDirectDecoder? = null
-    private var mapChild: MapBlockDirectDecoder? = null
-    private var recordChild: RecordDirectDecoder? = null
+    private val onCollectionSizeDecoded: (Int) -> Unit = { decodedCollectionSize = it }
+    private var reusedArrayDecoder: ArrayBlockDirectDecoder? = null
+    private var reusedMapDecoder: MapBlockDirectDecoder? = null
+    private var reusedRecordDecoder: RecordDirectDecoder? = null
 
     override val serializersModule: SerializersModule
         get() = avro.serializersModule
@@ -55,7 +48,7 @@ internal abstract class AbstractAvroDirectDecoder(
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T {
         decodeAndResolveUnion()
-        return SerializerLocatorMiddleware.deserializeDirect(this, deserializer)
+        return SerializerLocatorMiddleware.deserialize(this, deserializer)
     }
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder {
@@ -63,8 +56,8 @@ internal abstract class AbstractAvroDirectDecoder(
             StructureKind.LIST ->
                 when (currentWriterSchema.type) {
                     Schema.Type.ARRAY ->
-                        (arrayChild ?: ArrayBlockDirectDecoder(avro, binaryDecoder).also { arrayChild = it })
-                            .reset(this, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == -1)
+                        (reusedArrayDecoder ?: ArrayBlockDirectDecoder(avro, binaryDecoder).also { reusedArrayDecoder = it })
+                            .reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET)
 
                     else -> throw unsupportedWriterTypeError(Schema.Type.ARRAY)
                 }
@@ -72,8 +65,8 @@ internal abstract class AbstractAvroDirectDecoder(
             StructureKind.MAP ->
                 when (currentWriterSchema.type) {
                     Schema.Type.MAP ->
-                        (mapChild ?: MapBlockDirectDecoder(avro, binaryDecoder).also { mapChild = it })
-                            .reset(this, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == -1)
+                        (reusedMapDecoder ?: MapBlockDirectDecoder(avro, binaryDecoder).also { reusedMapDecoder = it })
+                            .reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET)
 
                     Schema.Type.RECORD ->
                         RecordAsMapDirectDecoder(
@@ -88,7 +81,7 @@ internal abstract class AbstractAvroDirectDecoder(
             StructureKind.CLASS, StructureKind.OBJECT ->
                 when (currentWriterSchema.type) {
                     Schema.Type.RECORD ->
-                        (recordChild ?: RecordDirectDecoder(avro, binaryDecoder).also { recordChild = it })
+                        (reusedRecordDecoder ?: RecordDirectDecoder(avro, binaryDecoder).also { reusedRecordDecoder = it })
                             .reset(currentWriterSchema, descriptor)
 
                     else -> throw unsupportedWriterTypeError(Schema.Type.RECORD)

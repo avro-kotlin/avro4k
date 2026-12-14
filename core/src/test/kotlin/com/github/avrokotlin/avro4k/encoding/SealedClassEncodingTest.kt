@@ -3,6 +3,8 @@ package com.github.avrokotlin.avro4k.encoding
 import com.github.avrokotlin.avro4k.Avro
 import com.github.avrokotlin.avro4k.AvroAlias
 import com.github.avrokotlin.avro4k.AvroAssertions
+import com.github.avrokotlin.avro4k.decodeFromByteArray
+import com.github.avrokotlin.avro4k.encodeToByteArray
 import com.github.avrokotlin.avro4k.record
 import com.github.avrokotlin.avro4k.recordWithSchema
 import com.github.avrokotlin.avro4k.schema
@@ -37,6 +39,18 @@ internal class SealedClassEncodingTest : StringSpec({
             .isEncodedAs(recordWithSchema(Avro.schema<Operation.Binary.Add>(), 1, 2))
         AvroAssertions.assertThat<Operation?>(null)
             .isEncodedAs(null)
+    }
+    "encode/decode lists of sealed types with an object and nested collections" {
+        val value =
+            FigureHolder(
+                figures = listOf(Figure.Circle(listOf(1, 2)), Figure.Empty, Figure.Square(3, mapOf("t" to 1)), Figure.Circle(emptyList())),
+                nested = listOf(listOf(Figure.Square(1, emptyMap()), Figure.Empty), emptyList(), listOf(Figure.Circle(listOf(9)))),
+                after = FigureFooter(7, listOf(7))
+            )
+
+        val schema = Avro.schema<FigureHolder>()
+
+        Avro.decodeFromByteArray<FigureHolder>(schema, Avro.encodeToByteArray(schema, value)) shouldBe value
     }
     "decode polymorphic type when schema alias matches kotlin serial name" {
         val currentSchema = Avro.schema<Polygon>()
@@ -77,6 +91,24 @@ internal class SealedClassEncodingTest : StringSpec({
         @Serializable
         data class Hexagon(val sides: Int) : Polygon
     }
+
+    @Serializable
+    private sealed interface Figure {
+        @Serializable
+        data class Circle(val radius: List<Int>) : Figure
+
+        @Serializable
+        data class Square(val side: Int, val tags: Map<String, Int>) : Figure
+
+        @Serializable
+        data object Empty : Figure
+    }
+
+    @Serializable
+    private data class FigureFooter(val x: Int, val ys: List<Int>)
+
+    @Serializable
+    private data class FigureHolder(val figures: List<Figure>, val nested: List<List<Figure>>, val after: FigureFooter)
 
     @Serializable
     private sealed interface Shape {

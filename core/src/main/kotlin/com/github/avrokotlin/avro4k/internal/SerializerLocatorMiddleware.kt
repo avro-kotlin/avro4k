@@ -86,6 +86,14 @@ internal object SerializerLocatorMiddleware {
         return serializerToUse.deserialize(decoder)
     }
 
+    /**
+     * Whether [deserialize] calls the given deserializer as is: it is neither replaced by this middleware nor a collection merged block by block.
+     */
+    @OptIn(InternalSerializationApi::class)
+    fun isPassThrough(deserializer: DeserializationStrategy<*>): Boolean {
+        return apply(deserializer) === deserializer && deserializer !is AbstractCollectionSerializer<*, *, *>
+    }
+
     @OptIn(InternalSerializationApi::class)
     private fun <T> deserializeCollection(
         decoder: AbstractAvroDirectDecoder,

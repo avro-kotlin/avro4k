@@ -110,6 +110,14 @@ class RecordDecodingCompatibilityTests : FunSpec() {
                     HolderReader(LeafReader(7), OtherReader("o3", listOf(LeafReader(8))), LeafReader(9), listOf(LeafReader(10), LeafReader(11)))
                 )
         }
+        test("should decode records of one writer schema into different classes") {
+            val written = SharedPairWriter(SharedWriter(1, "a"), SharedWriter(2, "b"), listOf(SharedWriter(3, "c"), SharedWriter(4, "d")))
+            val writerSchema = Avro.schema<SharedPairWriter>()
+            val bytes = Avro.encodeToByteArray(writerSchema, written)
+
+            Avro.decodeFromByteArray<SharedPairReader>(writerSchema, bytes) shouldBe
+                SharedPairReader(SharedIntReader(1), SharedTextReader("b"), listOf(SharedIntReader(3), SharedIntReader(4)))
+        }
         test("should decode records of one class that were written with different schemas") {
             val written = PairWriter(RecordAWriter(1, "e"), RecordBWriter(9L, 2), listOf(RecordAWriter(3, "f"), RecordAWriter(4, "g")), listOf(RecordBWriter(8L, 5)))
             val writerSchema = Avro.schema<PairWriter>()
@@ -183,6 +191,26 @@ class RecordDecodingCompatibilityTests : FunSpec() {
     @Serializable
     @SerialName("test.Pair")
     private data class PairWriter(val a: RecordAWriter, val b: RecordBWriter, val list: List<RecordAWriter>, val listB: List<RecordBWriter>)
+
+    @Serializable
+    @SerialName("test.Shared")
+    private data class SharedWriter(val number: Int, val text: String)
+
+    @Serializable
+    @SerialName("test.SharedPair")
+    private data class SharedPairWriter(val first: SharedWriter, val second: SharedWriter, val list: List<SharedWriter>)
+
+    @Serializable
+    @SerialName("test.Shared")
+    private data class SharedIntReader(val number: Int)
+
+    @Serializable
+    @SerialName("test.Shared")
+    private data class SharedTextReader(val text: String)
+
+    @Serializable
+    @SerialName("test.SharedPair")
+    private data class SharedPairReader(val first: SharedIntReader, val second: SharedTextReader, val list: List<SharedIntReader>)
 
     @Serializable
     @SerialName("test.X")

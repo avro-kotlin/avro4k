@@ -4,7 +4,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
 
-class CombinedEncodingTest : StringSpec({
+class NestedStructuresTest : StringSpec({
     val avro = Avro { validateSerialization = true }
 
     "list of records with nested lists and maps round trips" {

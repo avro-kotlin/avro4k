@@ -55,18 +55,24 @@ internal abstract class AbstractAvroDirectDecoder(
         return when (descriptor.kind) {
             StructureKind.LIST ->
                 when (currentWriterSchema.type) {
-                    Schema.Type.ARRAY ->
-                        (reusedArrayDecoder ?: ArrayBlockDirectDecoder(avro, binaryDecoder).also { reusedArrayDecoder = it })
-                            .reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET)
+                    Schema.Type.ARRAY -> {
+                        val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
+                        reusedArrayDecoder?.reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock)
+                            ?: ArrayBlockDirectDecoder(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock, avro, binaryDecoder)
+                                .also { reusedArrayDecoder = it }
+                    }
 
                     else -> throw unsupportedWriterTypeError(Schema.Type.ARRAY)
                 }
 
             StructureKind.MAP ->
                 when (currentWriterSchema.type) {
-                    Schema.Type.MAP ->
-                        (reusedMapDecoder ?: MapBlockDirectDecoder(avro, binaryDecoder).also { reusedMapDecoder = it })
-                            .reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET)
+                    Schema.Type.MAP -> {
+                        val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
+                        reusedMapDecoder?.reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock)
+                            ?: MapBlockDirectDecoder(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock, avro, binaryDecoder)
+                                .also { reusedMapDecoder = it }
+                    }
 
                     Schema.Type.RECORD ->
                         RecordAsMapDirectDecoder(
@@ -81,8 +87,8 @@ internal abstract class AbstractAvroDirectDecoder(
             StructureKind.CLASS, StructureKind.OBJECT ->
                 when (currentWriterSchema.type) {
                     Schema.Type.RECORD ->
-                        (reusedRecordDecoder ?: RecordDirectDecoder(avro, binaryDecoder).also { reusedRecordDecoder = it })
-                            .reset(currentWriterSchema, descriptor)
+                        reusedRecordDecoder?.reset(currentWriterSchema, descriptor)
+                            ?: RecordDirectDecoder(currentWriterSchema, descriptor, avro, binaryDecoder).also { reusedRecordDecoder = it }
 
                     else -> throw unsupportedWriterTypeError(Schema.Type.RECORD)
                 }

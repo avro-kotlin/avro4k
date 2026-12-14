@@ -73,8 +73,7 @@ internal object SerializerLocatorMiddleware {
     /**
      * Deserializes with the serializers replaced by this middleware. A collection is merged block by block until the last block of the array or map.
      *
-     * Keep a single `deserialize` call site, taken on the result of [apply]: with one call per branch, the JIT compiles the
-     * decoding hot path less efficiently (measured with JMH).
+     * Keep a single `deserialize` call site, taken on the result of [apply].
      */
     @OptIn(InternalSerializationApi::class)
     fun <T> deserialize(

@@ -93,9 +93,6 @@ class RecordDecodingCompatibilityTests : FunSpec() {
                 ReadDataClass("test", 42)
             )
         }
-    }
-
-    init {
         test("should decode a list of records with skipped, defaulted and nullable fields") {
             val written =
                 listOf(

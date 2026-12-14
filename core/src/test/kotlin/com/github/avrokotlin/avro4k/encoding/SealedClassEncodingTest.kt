@@ -44,7 +44,8 @@ internal class SealedClassEncodingTest : StringSpec({
         val value =
             FigureHolder(
                 figures = listOf(Figure.Circle(listOf(1, 2)), Figure.Empty, Figure.Square(3, mapOf("t" to 1)), Figure.Circle(emptyList())),
-                nested = listOf(listOf(Figure.Square(1, emptyMap()), Figure.Empty), emptyList(), listOf(Figure.Circle(listOf(9))))
+                nested = listOf(listOf(Figure.Square(1, emptyMap()), Figure.Empty), emptyList(), listOf(Figure.Circle(listOf(9)))),
+                after = FigureFooter(7, listOf(7))
             )
 
         val schema = Avro.schema<FigureHolder>()
@@ -104,7 +105,10 @@ internal class SealedClassEncodingTest : StringSpec({
     }
 
     @Serializable
-    private data class FigureHolder(val figures: List<Figure>, val nested: List<List<Figure>>)
+    private data class FigureFooter(val x: Int, val ys: List<Int>)
+
+    @Serializable
+    private data class FigureHolder(val figures: List<Figure>, val nested: List<List<Figure>>, val after: FigureFooter)
 
     @Serializable
     private sealed interface Shape {

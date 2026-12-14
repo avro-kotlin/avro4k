@@ -13,11 +13,16 @@ import com.github.avrokotlin.avro4k.WrappedInt
 import com.github.avrokotlin.avro4k.WrappedLong
 import com.github.avrokotlin.avro4k.WrappedShort
 import com.github.avrokotlin.avro4k.WrappedString
+import com.github.avrokotlin.avro4k.decodeFromByteArray
+import com.github.avrokotlin.avro4k.encodeRaw
+import com.github.avrokotlin.avro4k.encodeToByteArray
 import com.github.avrokotlin.avro4k.internal.AvroSchemaGenerationException
 import com.github.avrokotlin.avro4k.record
 import com.github.avrokotlin.avro4k.schema
+import com.github.avrokotlin.avro4k.writeIntBlocks
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -82,6 +87,37 @@ internal class MapEncodingTest : FunSpec({
             .isEncodedAs(
                 record(mapOf("a" to listOf(record("goo"))))
             )
+    }
+
+    test("support map of records containing lists") {
+        AvroAssertions.assertThat(mapOf("x" to RecordWithList(3, listOf(3, 3)), "y" to RecordWithList(4, emptyList()), "z" to RecordWithList(5, listOf(5))))
+            .isEncodedAs(mapOf("x" to record(3, listOf(3, 3)), "y" to record(4, emptyList<Int>()), "z" to record(5, listOf(5))))
+    }
+
+    test("decode a map written in several blocks with arrays written in several blocks as values") {
+        val bytes =
+            encodeRaw {
+                writeLong(1)
+                writeString("a")
+                writeIntBlocks(listOf(1), listOf(2))
+                writeLong(2)
+                writeString("b")
+                writeIntBlocks()
+                writeString("c")
+                writeIntBlocks(listOf(3))
+                writeLong(0)
+            }
+
+        Avro.decodeFromByteArray<Map<String, List<Int>>>(Avro.schema<Map<String, List<Int>>>(), bytes) shouldBe
+            mapOf("a" to listOf(1, 2), "b" to emptyList(), "c" to listOf(3))
+    }
+
+    test("decode records of a list as maps") {
+        val writtenSchema = Avro.schema<List<RecordWithText>>()
+        val bytes = Avro.encodeToByteArray(writtenSchema, listOf(RecordWithText(1, "a"), RecordWithText(2, "b")))
+
+        Avro.decodeFromByteArray<List<Map<String, String>>>(writtenSchema, bytes) shouldBe
+            listOf(mapOf("x" to "1", "extra" to "a"), mapOf("x" to "2", "extra" to "b"))
     }
 
     test("support array of maps") {
@@ -232,6 +268,12 @@ internal class MapEncodingTest : FunSpec({
 
     @Serializable
     private data class DataRecord(val field: Int)
+
+    @Serializable
+    private data class RecordWithList(val x: Int, val ys: List<Int>)
+
+    @Serializable
+    private data class RecordWithText(val x: Int, val extra: String)
 
     @Serializable
     private data class StringIntTest(val map: Map<String, Int>)

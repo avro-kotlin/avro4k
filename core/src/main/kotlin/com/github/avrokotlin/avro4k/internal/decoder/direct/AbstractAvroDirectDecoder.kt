@@ -23,13 +23,19 @@ import org.apache.avro.Schema
 import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericFixed
 
+internal const val COLLECTION_SIZE_NOT_DECODED_YET = -1
+
 @OptIn(ExperimentalSerializationApi::class)
 internal abstract class AbstractAvroDirectDecoder(
     internal val avro: Avro,
     protected val binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractInterceptingDecoder(), AvroDecoder {
     abstract override var currentWriterSchema: Schema
-    internal var decodedCollectionSize = -1
+    internal var decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
+
+    private var reusedArrayDecoder: ArrayBlockDirectDecoder? = null
+    private var reusedMapDecoder: MapBlockDirectDecoder? = null
+    private var reusedRecordDecoder: RecordDirectDecoder? = null
 
     override val serializersModule: SerializersModule
         get() = avro.serializersModule
@@ -41,36 +47,31 @@ internal abstract class AbstractAvroDirectDecoder(
 
     override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T {
         decodeAndResolveUnion()
-        return SerializerLocatorMiddleware.apply(deserializer)
-            .deserialize(this)
+        return SerializerLocatorMiddleware.deserialize(this, deserializer)
     }
 
     override fun beginStructure(descriptor: SerialDescriptor): CompositeDecoder {
         return when (descriptor.kind) {
             StructureKind.LIST ->
                 when (currentWriterSchema.type) {
-                    Schema.Type.ARRAY ->
-                        ArrayBlockDirectDecoder(
-                            currentWriterSchema,
-                            decodeFirstBlock = decodedCollectionSize == -1,
-                            { decodedCollectionSize = it },
-                            avro,
-                            binaryDecoder
-                        )
+                    Schema.Type.ARRAY -> {
+                        val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
+                        reusedArrayDecoder?.reset(currentWriterSchema, decodeFirstBlock)
+                            ?: ArrayBlockDirectDecoder(currentWriterSchema, decodeFirstBlock, ::onCollectionSizeDecoded, avro, binaryDecoder)
+                                .also { reusedArrayDecoder = it }
+                    }
 
                     else -> throw unsupportedWriterTypeError(Schema.Type.ARRAY)
                 }
 
             StructureKind.MAP ->
                 when (currentWriterSchema.type) {
-                    Schema.Type.MAP ->
-                        MapBlockDirectDecoder(
-                            currentWriterSchema,
-                            decodeFirstBlock = decodedCollectionSize == -1,
-                            { decodedCollectionSize = it },
-                            avro,
-                            binaryDecoder
-                        )
+                    Schema.Type.MAP -> {
+                        val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
+                        reusedMapDecoder?.reset(currentWriterSchema, decodeFirstBlock)
+                            ?: MapBlockDirectDecoder(currentWriterSchema, decodeFirstBlock, ::onCollectionSizeDecoded, avro, binaryDecoder)
+                                .also { reusedMapDecoder = it }
+                    }
 
                     Schema.Type.RECORD ->
                         RecordAsMapDirectDecoder(
@@ -84,7 +85,10 @@ internal abstract class AbstractAvroDirectDecoder(
 
             StructureKind.CLASS, StructureKind.OBJECT ->
                 when (currentWriterSchema.type) {
-                    Schema.Type.RECORD -> RecordDirectDecoder(currentWriterSchema, descriptor, avro, binaryDecoder)
+                    Schema.Type.RECORD ->
+                        reusedRecordDecoder?.reset(currentWriterSchema, descriptor)
+                            ?: RecordDirectDecoder(currentWriterSchema, descriptor, avro, binaryDecoder).also { reusedRecordDecoder = it }
+
                     else -> throw unsupportedWriterTypeError(Schema.Type.RECORD)
                 }
 
@@ -92,6 +96,10 @@ internal abstract class AbstractAvroDirectDecoder(
 
             else -> throw SerializationException("Unsupported descriptor for structure decoding: $descriptor")
         }
+    }
+
+    private fun onCollectionSizeDecoded(size: Int) {
+        decodedCollectionSize = size
     }
 
     private fun decodeAndResolveUnion() {

@@ -7,20 +7,30 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import org.apache.avro.Schema
 
 internal class ArrayBlockDirectDecoder(
-    private val arraySchema: Schema,
-    private val decodeFirstBlock: Boolean,
+    private var arraySchema: Schema,
+    private var decodeFirstBlock: Boolean,
     private val onCollectionSizeDecoded: (Int) -> Unit,
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
     override lateinit var currentWriterSchema: Schema
 
+    fun reset(
+        arraySchema: Schema,
+        decodeFirstBlock: Boolean,
+    ): ArrayBlockDirectDecoder {
+        this.arraySchema = arraySchema
+        this.decodeFirstBlock = decodeFirstBlock
+        decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
+        return this
+    }
+
     override fun decodeCollectionSize(descriptor: SerialDescriptor): Int {
         return if (decodeFirstBlock) {
             binaryDecoder.readArrayStart().toInt()
         } else {
             binaryDecoder.arrayNext().toInt()
-        }.also { onCollectionSizeDecoded(it) }
+        }.also(onCollectionSizeDecoded)
     }
 
     override fun beginElement(
@@ -40,20 +50,30 @@ internal class ArrayBlockDirectDecoder(
 }
 
 internal class MapBlockDirectDecoder(
-    private val mapSchema: Schema,
-    private val decodeFirstBlock: Boolean,
+    private var mapSchema: Schema,
+    private var decodeFirstBlock: Boolean,
     private val onCollectionSizeDecoded: (Int) -> Unit,
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
     override lateinit var currentWriterSchema: Schema
 
+    fun reset(
+        mapSchema: Schema,
+        decodeFirstBlock: Boolean,
+    ): MapBlockDirectDecoder {
+        this.mapSchema = mapSchema
+        this.decodeFirstBlock = decodeFirstBlock
+        decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
+        return this
+    }
+
     override fun decodeCollectionSize(descriptor: SerialDescriptor): Int {
         return if (decodeFirstBlock) {
             binaryDecoder.readMapStart().toInt()
         } else {
             binaryDecoder.mapNext().toInt()
-        }.also { onCollectionSizeDecoded(it) }
+        }.also(onCollectionSizeDecoded)
     }
 
     override fun beginElement(

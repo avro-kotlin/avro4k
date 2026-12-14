@@ -2,6 +2,7 @@ package com.github.avrokotlin.avro4k.internal.decoder.direct
 
 import com.github.avrokotlin.avro4k.Avro
 import com.github.avrokotlin.avro4k.internal.DecodingStep
+import com.github.avrokotlin.avro4k.internal.SerializationWorkflow
 import com.github.avrokotlin.avro4k.internal.decoder.generic.AvroValueGenericDecoder
 import com.github.avrokotlin.avro4k.internal.nonNullSerialName
 import kotlinx.serialization.DeserializationStrategy
@@ -15,17 +16,35 @@ import org.apache.avro.generic.GenericFixed
 import org.apache.avro.io.Decoder
 
 internal class RecordDirectDecoder(
-    private val writerRecordSchema: Schema,
-    descriptor: SerialDescriptor,
+    private var writerRecordSchema: Schema,
+    private var descriptor: SerialDescriptor,
     avro: Avro,
     binaryDecoder: Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
     // from descriptor element index to schema field. The missing fields are at the end to decode the default values
-    private val classDescriptor = avro.recordResolver.resolveFields(writerRecordSchema, descriptor)
+    private var classDescriptor: SerializationWorkflow = avro.recordResolver.resolveFields(writerRecordSchema, descriptor)
     private lateinit var currentDecodingStep: DecodingStep.ValidatedDecodingStep
     private var nextDecodingStepIndex = 0
 
     override lateinit var currentWriterSchema: Schema
+
+    /**
+     * Prepares this decoder for the next record. The resolved fields are kept when the same schema and descriptor instances come again,
+     * which is the case for each element of a list of records.
+     */
+    fun reset(
+        writerRecordSchema: Schema,
+        descriptor: SerialDescriptor,
+    ): RecordDirectDecoder {
+        if (writerRecordSchema !== this.writerRecordSchema || descriptor !== this.descriptor) {
+            classDescriptor = avro.recordResolver.resolveFields(writerRecordSchema, descriptor)
+            this.writerRecordSchema = writerRecordSchema
+            this.descriptor = descriptor
+        }
+        nextDecodingStepIndex = 0
+        decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
+        return this
+    }
 
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int {
         var field: DecodingStep

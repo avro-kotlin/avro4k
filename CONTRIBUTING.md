@@ -68,7 +68,7 @@ We don't ban AI tools: many of us use them. But we've seen a growing number of p
 - **No autonomous agents.** Pull requests, issues or comments opened by bots or agents acting without a human in the loop are not accepted. Accounts behaving like this may be blocked.
 - **Keep it focused.** No drive-by refactorings, mass renames, reformatting, or "improvements" unrelated to the problem being solved.
 - **Re-read the generated code.** AI tools tend to name things after the change they made, leave comments comparing with the previous code, widen visibility and add tests for their own implementation. Clean that up before asking for a review (see [Code conventions](#code-conventions) and [Tests](#tests)).
-- **Agents must follow [AGENTS.md](AGENTS.md)**, which sums up these rules for AI tools.
+- **Agents must follow [AGENTS.md](AGENTS.md)**, which adds the rules specific to AI tools.
 
 Undisclosed AI-generated contributions, or authors who can't explain their own change, will be closed without further review.
 

@@ -38,6 +38,26 @@ For example, a hand-written helper computing the UTF-8 byte length of a string, 
 
 In the pull request description, **explain the choices you made** and the simpler alternatives you considered. If you can't explain why the extra complexity is worth it, it probably isn't.
 
+## Code conventions
+
+Formatting is handled by Spotless and ktlint. Beyond that, reviews keep coming back to the same points:
+
+- **Smallest visibility.** Make declarations `private` unless they need to be used elsewhere, then `internal`. Anything `public` is part of the API (see the `*.api` files).
+- **Remove dead code.** If your change leaves a function, class or parameter without any production caller, delete it instead of keeping it around for tests or "just in case".
+- **Name things for what they are now**, not for how they differ from the previous code. `deserialize`, not `deserializeDirect` because it replaces another call; `descriptor`, not `resolvedDescriptor` when nothing is resolved. When a field exists only for an optimization, say it in its name, e.g. `reusedArrayDecoder`.
+- **Comments describe the code, not its history.** No "before this change…", "this used to…" or "measured X% faster than the previous version": that belongs to the pull request description. Don't add comments that only restate how Kotlin, kotlinx-serialization or Avro work. Comment the non-obvious *why*.
+- **No magic values.** Sentinel values like `-1` get a named constant, e.g. `COLLECTION_SIZE_NOT_DECODED_YET`. Initialize state with its meaningful default value.
+- **Least privilege.** When a component only needs one part of another instance, give it that part (a value, or a method reference like `parent::onCollectionSizeDecoded`) instead of the whole instance: it keeps the dependency explicit and prevents later misuse. Pass the whole instance only when the component really uses most of it.
+- **Don't reorder parameters** of classes, data classes, constructors and functions. It breaks callers using positional arguments (silently when two parameters have the same type), changes the `componentN` functions of data classes, and makes the diff harder to review. Add new parameters without moving the existing ones.
+- **Avoid `!!`.** Restructure the code so the compiler knows the value isn't null (e.g. compute the first value before the loop) instead of asserting it.
+- **Caches must be keyed on all their inputs.** When reusing a computed state, check every input it was computed from, and add a test where only one of them changes.
+
+## Tests
+
+- **Test the behavior, not the implementation.** Tests show what avro4k does for users (this class, this schema, these bytes give this result). They shouldn't assert internal details like which decoder instance is reused; a refactoring that keeps the behavior must not break them.
+- **Put tests in the existing file for the feature**, e.g. array cases in `ArrayEncodingTest`, map cases in `MapEncodingTest`, records in `RecordEncodingTest`. Create a new file only when no existing one fits, and name it after the feature (e.g. `NestedStructuresTest` for arrays, maps and records nested in each other), not after your implementation.
+- **Don't duplicate test matrices.** Each configuration (e.g. `validateSerialization`) is covered by its own tests: don't re-run your tests for every configuration. Use the configuration your case is about.
+
 ## AI-assisted contributions
 
 We don't ban AI tools: many of us use them. But we've seen a growing number of pull requests opened by autonomous agents or generated with little human involvement, and they cost maintainers a lot of time for little value. So the rules are:
@@ -47,6 +67,8 @@ We don't ban AI tools: many of us use them. But we've seen a growing number of p
 - **Answer reviews yourself.** Review discussions are between humans. Don't paste AI-generated replies to review comments; we'd rather read short, imperfect answers in your own words.
 - **No autonomous agents.** Pull requests, issues or comments opened by bots or agents acting without a human in the loop are not accepted. Accounts behaving like this may be blocked.
 - **Keep it focused.** No drive-by refactorings, mass renames, reformatting, or "improvements" unrelated to the problem being solved.
+- **Re-read the generated code.** AI tools tend to name things after the change they made, leave comments comparing with the previous code, widen visibility and add tests for their own implementation. Clean that up before asking for a review (see [Code conventions](#code-conventions) and [Tests](#tests)).
+- **Agents must follow [AGENTS.md](AGENTS.md)**, which adds the rules specific to AI tools.
 
 Undisclosed AI-generated contributions, or authors who can't explain their own change, will be closed without further review.
 

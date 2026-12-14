@@ -57,7 +57,7 @@ internal abstract class AbstractAvroDirectDecoder(
                 when (currentWriterSchema.type) {
                     Schema.Type.ARRAY -> {
                         val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
-                        reusedArrayDecoder?.reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock)
+                        reusedArrayDecoder?.reset(currentWriterSchema, decodeFirstBlock)
                             ?: ArrayBlockDirectDecoder(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock, avro, binaryDecoder)
                                 .also { reusedArrayDecoder = it }
                     }
@@ -69,7 +69,7 @@ internal abstract class AbstractAvroDirectDecoder(
                 when (currentWriterSchema.type) {
                     Schema.Type.MAP -> {
                         val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
-                        reusedMapDecoder?.reset(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock)
+                        reusedMapDecoder?.reset(currentWriterSchema, decodeFirstBlock)
                             ?: MapBlockDirectDecoder(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock, avro, binaryDecoder)
                                 .also { reusedMapDecoder = it }
                     }

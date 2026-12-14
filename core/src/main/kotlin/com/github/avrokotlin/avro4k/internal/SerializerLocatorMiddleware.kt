@@ -78,12 +78,12 @@ internal object SerializerLocatorMiddleware {
         decoder: AbstractAvroDirectDecoder,
         deserializer: DeserializationStrategy<T>,
     ): T {
-        val resolved = apply(deserializer)
-        if (resolved === deserializer) {
+        val serializerToUse = apply(deserializer)
+        if (serializerToUse === deserializer) {
             (deserializer as? AbstractCollectionSerializer<*, T, *>)?.let { return deserializeCollection(decoder, it) }
         }
 
-        return resolved.deserialize(decoder)
+        return serializerToUse.deserialize(decoder)
     }
 
     @OptIn(InternalSerializationApi::class)

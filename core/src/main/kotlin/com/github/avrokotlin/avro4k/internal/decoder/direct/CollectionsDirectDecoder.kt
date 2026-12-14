@@ -7,7 +7,7 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import org.apache.avro.Schema
 
 internal class ArrayBlockDirectDecoder(
-    private var onCollectionSizeDecoded: (Int) -> Unit,
+    private val reportCollectionSize: (Int) -> Unit,
     private var arraySchema: Schema,
     private var decodeFirstBlock: Boolean,
     avro: Avro,
@@ -16,11 +16,9 @@ internal class ArrayBlockDirectDecoder(
     override lateinit var currentWriterSchema: Schema
 
     fun reset(
-        onCollectionSizeDecoded: (Int) -> Unit,
         arraySchema: Schema,
         decodeFirstBlock: Boolean,
     ): ArrayBlockDirectDecoder {
-        this.onCollectionSizeDecoded = onCollectionSizeDecoded
         this.arraySchema = arraySchema
         this.decodeFirstBlock = decodeFirstBlock
         decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
@@ -32,7 +30,7 @@ internal class ArrayBlockDirectDecoder(
             binaryDecoder.readArrayStart().toInt()
         } else {
             binaryDecoder.arrayNext().toInt()
-        }.also(onCollectionSizeDecoded)
+        }.also(reportCollectionSize)
     }
 
     override fun beginElement(
@@ -52,7 +50,7 @@ internal class ArrayBlockDirectDecoder(
 }
 
 internal class MapBlockDirectDecoder(
-    private var onCollectionSizeDecoded: (Int) -> Unit,
+    private val reportCollectionSize: (Int) -> Unit,
     private var mapSchema: Schema,
     private var decodeFirstBlock: Boolean,
     avro: Avro,
@@ -61,11 +59,9 @@ internal class MapBlockDirectDecoder(
     override lateinit var currentWriterSchema: Schema
 
     fun reset(
-        onCollectionSizeDecoded: (Int) -> Unit,
         mapSchema: Schema,
         decodeFirstBlock: Boolean,
     ): MapBlockDirectDecoder {
-        this.onCollectionSizeDecoded = onCollectionSizeDecoded
         this.mapSchema = mapSchema
         this.decodeFirstBlock = decodeFirstBlock
         decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
@@ -77,7 +73,7 @@ internal class MapBlockDirectDecoder(
             binaryDecoder.readMapStart().toInt()
         } else {
             binaryDecoder.mapNext().toInt()
-        }.also(onCollectionSizeDecoded)
+        }.also(reportCollectionSize)
     }
 
     override fun beginElement(

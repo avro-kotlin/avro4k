@@ -1,5 +1,7 @@
-package com.github.avrokotlin.avro4k
+package com.github.avrokotlin.avro4k.encoding
 
+import com.github.avrokotlin.avro4k.Avro
+import com.github.avrokotlin.avro4k.schema
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable

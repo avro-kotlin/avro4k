@@ -16,6 +16,7 @@ import org.apache.avro.SchemaBuilder
 import org.apache.avro.generic.GenericData
 import org.apache.avro.generic.GenericDatumReader
 import org.apache.avro.generic.GenericDatumWriter
+import org.apache.avro.io.BinaryEncoder
 import org.apache.avro.io.DecoderFactory
 import org.apache.avro.io.EncoderFactory
 import java.io.ByteArrayInputStream
@@ -204,6 +205,25 @@ internal object AvroAssertions {
     ): AvroEncodingAssertions<T> {
         return AvroEncodingAssertions(value, serializer as KSerializer<T>)
     }
+}
+
+internal fun encodeRaw(block: BinaryEncoder.() -> Unit): ByteArray {
+    val out = ByteArrayOutputStream()
+    val encoder = EncoderFactory.get().directBinaryEncoder(out, null)
+    encoder.block()
+    encoder.flush()
+    return out.toByteArray()
+}
+
+/** Writes an Avro array of ints split in the given blocks, empty blocks are skipped. */
+internal fun BinaryEncoder.writeIntBlocks(vararg blocks: List<Int>) {
+    for (block in blocks) {
+        if (block.isNotEmpty()) {
+            writeLong(block.size.toLong())
+            block.forEach { writeInt(it) }
+        }
+    }
+    writeLong(0)
 }
 
 fun encodeToBytesUsingApacheLib(

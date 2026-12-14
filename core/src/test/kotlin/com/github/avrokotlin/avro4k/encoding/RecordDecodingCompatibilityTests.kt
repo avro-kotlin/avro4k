@@ -2,6 +2,7 @@ package com.github.avrokotlin.avro4k.encoding
 
 import com.github.avrokotlin.avro4k.Avro
 import com.github.avrokotlin.avro4k.AvroAlias
+import com.github.avrokotlin.avro4k.AvroDefault
 import com.github.avrokotlin.avro4k.decodeFromByteArray
 import com.github.avrokotlin.avro4k.encodeToByteArray
 import com.github.avrokotlin.avro4k.schema
@@ -94,6 +95,34 @@ class RecordDecodingCompatibilityTests : FunSpec() {
         }
     }
 
+    init {
+        test("should decode a list of records with skipped, defaulted and nullable fields") {
+            val written =
+                listOf(
+                    HolderWriter(LeafWriter(1, "x"), OtherWriter("o1", "dropped", listOf(LeafWriter(2, "y"), LeafWriter(3, "z"))), LeafWriter(4, "w"), listOf(LeafWriter(5, "v"))),
+                    HolderWriter(LeafWriter(6, "x"), OtherWriter("o2", "dropped", emptyList()), null, emptyList()),
+                    HolderWriter(LeafWriter(7, "x"), OtherWriter("o3", "dropped", listOf(LeafWriter(8, "y"))), LeafWriter(9, "w"), listOf(LeafWriter(10, "v"), LeafWriter(11, "u")))
+                )
+            val writerSchema = Avro.schema<List<HolderWriter>>()
+            val bytes = Avro.encodeToByteArray(writerSchema, written)
+
+            Avro.decodeFromByteArray<List<HolderReader>>(writerSchema, bytes) shouldBe
+                listOf(
+                    HolderReader(LeafReader(1), OtherReader("o1", listOf(LeafReader(2), LeafReader(3))), LeafReader(4), listOf(LeafReader(5))),
+                    HolderReader(LeafReader(6), OtherReader("o2", emptyList()), null, emptyList()),
+                    HolderReader(LeafReader(7), OtherReader("o3", listOf(LeafReader(8))), LeafReader(9), listOf(LeafReader(10), LeafReader(11)))
+                )
+        }
+        test("should decode records of one class that were written with different schemas") {
+            val written = PairWriter(RecordAWriter(1, "e"), RecordBWriter(9L, 2), listOf(RecordAWriter(3, "f"), RecordAWriter(4, "g")), listOf(RecordBWriter(8L, 5)))
+            val writerSchema = Avro.schema<PairWriter>()
+            val bytes = Avro.encodeToByteArray(writerSchema, written)
+
+            Avro.decodeFromByteArray<PairReader>(writerSchema, bytes) shouldBe
+                PairReader(ReaderX(1), ReaderX(2), listOf(ReaderX(3), ReaderX(4)), listOf(ReaderX(5)))
+        }
+    }
+
     private inline fun <reified T> testCompatibility(
         skippedSchema: Schema,
         writtenData: T,
@@ -118,4 +147,51 @@ class RecordDecodingCompatibilityTests : FunSpec() {
     @Serializable
     @AvroAlias("WrittenDataClass")
     private data class ReadDataClass(val firstField: String, val secondField: Int)
+
+    @Serializable
+    @SerialName("test.Leaf")
+    private data class LeafWriter(val a: Int, val skipped: String)
+
+    @Serializable
+    @SerialName("test.Other")
+    private data class OtherWriter(val name: String, val dropped: String, val leaves: List<LeafWriter>)
+
+    @Serializable
+    @SerialName("test.Holder")
+    private data class HolderWriter(val leaf: LeafWriter, val other: OtherWriter, val maybe: LeafWriter?, val list: List<LeafWriter>)
+
+    @Serializable
+    @SerialName("test.Leaf")
+    private data class LeafReader(
+        val a: Int,
+        @AvroDefault("7") val extra: Int = 7,
+    )
+
+    @Serializable
+    @SerialName("test.Other")
+    private data class OtherReader(val name: String, val leaves: List<LeafReader>)
+
+    @Serializable
+    @SerialName("test.Holder")
+    private data class HolderReader(val leaf: LeafReader, val other: OtherReader, val maybe: LeafReader?, val list: List<LeafReader>)
+
+    @Serializable
+    @SerialName("test.A")
+    private data class RecordAWriter(val x: Int, val extra: String)
+
+    @Serializable
+    @SerialName("test.B")
+    private data class RecordBWriter(val pad: Long, val x: Int)
+
+    @Serializable
+    @SerialName("test.Pair")
+    private data class PairWriter(val a: RecordAWriter, val b: RecordBWriter, val list: List<RecordAWriter>, val listB: List<RecordBWriter>)
+
+    @Serializable
+    @SerialName("test.X")
+    private data class ReaderX(val x: Int)
+
+    @Serializable
+    @SerialName("test.Pair")
+    private data class PairReader(val a: ReaderX, val b: ReaderX, val list: List<ReaderX>, val listB: List<ReaderX>)
 }

@@ -7,9 +7,9 @@ import kotlinx.serialization.descriptors.SerialDescriptor
 import org.apache.avro.Schema
 
 internal class ArrayBlockDirectDecoder(
-    private val reportCollectionSize: (Int) -> Unit,
     private var arraySchema: Schema,
     private var decodeFirstBlock: Boolean,
+    private val onCollectionSizeDecoded: (Int) -> Unit,
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
@@ -30,7 +30,7 @@ internal class ArrayBlockDirectDecoder(
             binaryDecoder.readArrayStart().toInt()
         } else {
             binaryDecoder.arrayNext().toInt()
-        }.also(reportCollectionSize)
+        }.also(onCollectionSizeDecoded)
     }
 
     override fun beginElement(
@@ -50,9 +50,9 @@ internal class ArrayBlockDirectDecoder(
 }
 
 internal class MapBlockDirectDecoder(
-    private val reportCollectionSize: (Int) -> Unit,
     private var mapSchema: Schema,
     private var decodeFirstBlock: Boolean,
+    private val onCollectionSizeDecoded: (Int) -> Unit,
     avro: Avro,
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
@@ -73,7 +73,7 @@ internal class MapBlockDirectDecoder(
             binaryDecoder.readMapStart().toInt()
         } else {
             binaryDecoder.mapNext().toInt()
-        }.also(reportCollectionSize)
+        }.also(onCollectionSizeDecoded)
     }
 
     override fun beginElement(

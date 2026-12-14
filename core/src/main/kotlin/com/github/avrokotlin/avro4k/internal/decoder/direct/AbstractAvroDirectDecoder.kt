@@ -33,7 +33,6 @@ internal abstract class AbstractAvroDirectDecoder(
     abstract override var currentWriterSchema: Schema
     internal var decodedCollectionSize = COLLECTION_SIZE_NOT_DECODED_YET
 
-    private val onCollectionSizeDecoded: (Int) -> Unit = { decodedCollectionSize = it }
     private var reusedArrayDecoder: ArrayBlockDirectDecoder? = null
     private var reusedMapDecoder: MapBlockDirectDecoder? = null
     private var reusedRecordDecoder: RecordDirectDecoder? = null
@@ -58,7 +57,7 @@ internal abstract class AbstractAvroDirectDecoder(
                     Schema.Type.ARRAY -> {
                         val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
                         reusedArrayDecoder?.reset(currentWriterSchema, decodeFirstBlock)
-                            ?: ArrayBlockDirectDecoder(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock, avro, binaryDecoder)
+                            ?: ArrayBlockDirectDecoder(currentWriterSchema, decodeFirstBlock, ::onCollectionSizeDecoded, avro, binaryDecoder)
                                 .also { reusedArrayDecoder = it }
                     }
 
@@ -70,7 +69,7 @@ internal abstract class AbstractAvroDirectDecoder(
                     Schema.Type.MAP -> {
                         val decodeFirstBlock = decodedCollectionSize == COLLECTION_SIZE_NOT_DECODED_YET
                         reusedMapDecoder?.reset(currentWriterSchema, decodeFirstBlock)
-                            ?: MapBlockDirectDecoder(onCollectionSizeDecoded, currentWriterSchema, decodeFirstBlock, avro, binaryDecoder)
+                            ?: MapBlockDirectDecoder(currentWriterSchema, decodeFirstBlock, ::onCollectionSizeDecoded, avro, binaryDecoder)
                                 .also { reusedMapDecoder = it }
                     }
 
@@ -97,6 +96,10 @@ internal abstract class AbstractAvroDirectDecoder(
 
             else -> throw SerializationException("Unsupported descriptor for structure decoding: $descriptor")
         }
+    }
+
+    private fun onCollectionSizeDecoded(size: Int) {
+        decodedCollectionSize = size
     }
 
     private fun decodeAndResolveUnion() {

@@ -17,6 +17,7 @@ Instructions for AI coding agents working on avro4k. [CONTRIBUTING.md](CONTRIBUT
   - Name things for what they are, never relative to the previous code (no `deserializeDirect`, `newX`, `resolvedX` when nothing is resolved…).
   - Comments describe the current code and its non-obvious *why*. Never mention the previous implementation, the diff or benchmark comparisons in the code: that goes in the pull request description.
   - No magic values (use named constants), no `!!`, least privilege: pass the value or method reference a component needs, not a whole instance it barely uses.
+  - Never reorder the parameters of classes, data classes, constructors or functions.
 - Follow the [test conventions](CONTRIBUTING.md#tests): test the behavior, not the implementation; add cases to the existing test file of the feature (e.g. `ArrayEncodingTest`); don't re-run tests across configurations already covered elsewhere.
 
 ## Before handing over

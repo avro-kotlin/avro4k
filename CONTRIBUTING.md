@@ -48,6 +48,7 @@ Formatting is handled by Spotless and ktlint. Beyond that, reviews keep coming b
 - **Comments describe the code, not its history.** No "before this change…", "this used to…" or "measured X% faster than the previous version": that belongs to the pull request description. Don't add comments that only restate how Kotlin, kotlinx-serialization or Avro work. Comment the non-obvious *why*.
 - **No magic values.** Sentinel values like `-1` get a named constant, e.g. `COLLECTION_SIZE_NOT_DECODED_YET`. Initialize state with its meaningful default value.
 - **Least privilege.** When a component only needs one part of another instance, give it that part (a value, or a method reference like `parent::onCollectionSizeDecoded`) instead of the whole instance: it keeps the dependency explicit and prevents later misuse. Pass the whole instance only when the component really uses most of it.
+- **Don't reorder parameters** of classes, data classes, constructors and functions. It breaks callers using positional arguments (silently when two parameters have the same type), changes the `componentN` functions of data classes, and makes the diff harder to review. Add new parameters without moving the existing ones.
 - **Avoid `!!`.** Restructure the code so the compiler knows the value isn't null (e.g. compute the first value before the loop) instead of asserting it.
 - **Caches must be keyed on all their inputs.** When reusing a computed state, check every input it was computed from, and add a test where only one of them changes.
 

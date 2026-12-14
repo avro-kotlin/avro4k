@@ -47,14 +47,14 @@ Formatting is handled by Spotless and ktlint. Beyond that, reviews keep coming b
 - **Name things for what they are now**, not for how they differ from the previous code. `deserialize`, not `deserializeDirect` because it replaces another call; `descriptor`, not `resolvedDescriptor` when nothing is resolved. When a field exists only for an optimization, say it in its name, e.g. `reusedArrayDecoder`.
 - **Comments describe the code, not its history.** No "before this change…", "this used to…" or "measured X% faster than the previous version": that belongs to the pull request description. Don't add comments that only restate how Kotlin, kotlinx-serialization or Avro work. Comment the non-obvious *why*.
 - **No magic values.** Sentinel values like `-1` get a named constant, e.g. `COLLECTION_SIZE_NOT_DECODED_YET`. Initialize state with its meaningful default value.
-- **Pass only what is needed.** Give a component the value or the callback it needs, not the whole parent object: it keeps the dependency explicit and prevents later misuse.
+- **Least privilege.** When a component only needs one part of another instance, give it that part (a value, or a method reference like `parent::onCollectionSizeDecoded`) instead of the whole instance: it keeps the dependency explicit and prevents later misuse. Pass the whole instance only when the component really uses most of it.
 - **Avoid `!!`.** Restructure the code so the compiler knows the value isn't null (e.g. compute the first value before the loop) instead of asserting it.
 - **Caches must be keyed on all their inputs.** When reusing a computed state, check every input it was computed from, and add a test where only one of them changes.
 
 ## Tests
 
 - **Test the behavior, not the implementation.** Tests show what avro4k does for users (this class, this schema, these bytes give this result). They shouldn't assert internal details like which decoder instance is reused; a refactoring that keeps the behavior must not break them.
-- **Put tests in the existing file for the feature**, e.g. array cases in `ArrayEncodingTest`, map cases in `MapEncodingTest`, records in `RecordEncodingTest`. Create a new file only when no existing one fits, and name it after the feature (e.g. `CombinedEncodingTest` for nested arrays, maps and records), not after your implementation.
+- **Put tests in the existing file for the feature**, e.g. array cases in `ArrayEncodingTest`, map cases in `MapEncodingTest`, records in `RecordEncodingTest`. Create a new file only when no existing one fits, and name it after the feature (e.g. `NestedStructuresTest` for arrays, maps and records nested in each other), not after your implementation.
 - **Don't duplicate test matrices.** Each configuration (e.g. `validateSerialization`) is covered by its own tests: don't re-run your tests for every configuration. Use the configuration your case is about.
 
 ## AI-assisted contributions

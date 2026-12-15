@@ -128,7 +128,6 @@ internal class ArrayEncodingTest : StringSpec({
 
         Avro.decodeFromByteArray<List<List<Int>>>(Avro.schema<List<List<Int>>>(), bytes) shouldBe listOf(listOf(1, 2, 3), emptyList(), listOf(4, 5, 6))
     }
-
     "decode arrays of ints around an array of unions" {
         @Serializable
         data class TestIntArraysAroundUnions(val first: List<Int>, val unions: List<Int>, val last: List<Int>)
@@ -190,6 +189,9 @@ internal class ArrayEncodingTest : StringSpec({
     private data class TestWriterArrays(val ints: List<Int>, val strings: List<String>, val promotedToLongs: List<Int>, val nested: List<List<Int>>)
 
     @Serializable
+    private data class TestReaderArrays(val ints: List<Int>, val strings: List<String>, val promotedToLongs: List<Long>, val nested: List<List<Int>>)
+
+    @Serializable
     private data class TestDoubledInts(
         val ints: List<
             @Serializable(with = DoubledIntSerializer::class)
@@ -204,7 +206,4 @@ internal class ArrayEncodingTest : StringSpec({
 
         override fun deserialize(decoder: Decoder): Int = decoder.decodeInt() * 2
     }
-
-    @Serializable
-    private data class TestReaderArrays(val ints: List<Int>, val strings: List<String>, val promotedToLongs: List<Long>, val nested: List<List<Int>>)
 }

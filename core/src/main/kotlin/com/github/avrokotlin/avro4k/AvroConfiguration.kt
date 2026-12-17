@@ -56,7 +56,7 @@ public data class AvroConfiguration(
      * @see [org.apache.avro.io.ValidatingDecoder]
      */
     @ExperimentalAvro4kApi
-    val validateSerialization: Boolean = System.getenv(VALIDATE_SERIALIZATION_ENV_VAR).toBoolean(),
+    val validateSerialization: Boolean = runCatching { System.getenv(VALIDATE_SERIALIZATION_ENV_VAR) }.getOrNull().toBoolean(),
     /**
      * Resolves a logical type name to its corresponding [kotlinx.serialization.KSerializer] for generic decoding with [AnySerializer].
      *

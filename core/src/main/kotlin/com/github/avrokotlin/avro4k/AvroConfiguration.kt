@@ -49,8 +49,8 @@ public data class AvroConfiguration(
      *
      * Set it to `true` to enable validation in case of failure, mainly for debug purpose.
      *
-     * By default, to `false`. It can be enabled on the default [Avro] instance, and on the instances built from it,
-     * by setting the environment variable `AVRO4K_VALIDATE_SERIALIZATION` to `true`.
+     * By default `false`, unless the environment variable `AVRO4K_VALIDATE_SERIALIZATION` is set to `true`:
+     * it then enables it on the default [Avro] instance and on the instances built from it.
      *
      * @see [org.apache.avro.io.ValidatingEncoder]
      * @see [org.apache.avro.io.ValidatingDecoder]

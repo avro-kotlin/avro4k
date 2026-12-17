@@ -2,6 +2,8 @@ package com.github.avrokotlin.avro4k.internal.decoder.direct
 
 import com.github.avrokotlin.avro4k.Avro
 import com.github.avrokotlin.avro4k.internal.IllegalIndexedAccessError
+import com.github.avrokotlin.avro4k.internal.SerializerLocatorMiddleware
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.SerialDescriptor
 import org.apache.avro.Schema
@@ -14,6 +16,9 @@ internal class ArrayBlockDirectDecoder(
     binaryDecoder: org.apache.avro.io.Decoder,
 ) : AbstractAvroDirectDecoder(avro, binaryDecoder) {
     override lateinit var currentWriterSchema: Schema
+
+    private var cachedPassThroughDeserializer: DeserializationStrategy<*>? = null
+    private var cachedNotPassThroughDeserializer: DeserializationStrategy<*>? = null
 
     fun reset(
         arraySchema: Schema,
@@ -39,6 +44,22 @@ internal class ArrayBlockDirectDecoder(
     ) {
         // reset the current writer schema in of the element is a union (as a union is resolved)
         currentWriterSchema = arraySchema.elementType
+    }
+
+    override fun <T> decodeSerializableValue(deserializer: DeserializationStrategy<T>): T {
+        if (arraySchema.elementType.type != Schema.Type.UNION) {
+            if (deserializer === cachedPassThroughDeserializer) {
+                return deserializer.deserialize(this)
+            }
+            if (deserializer !== cachedNotPassThroughDeserializer) {
+                if (SerializerLocatorMiddleware.isPassThrough(deserializer)) {
+                    cachedPassThroughDeserializer = deserializer
+                    return deserializer.deserialize(this)
+                }
+                cachedNotPassThroughDeserializer = deserializer
+            }
+        }
+        return super.decodeSerializableValue(deserializer)
     }
 
     @OptIn(ExperimentalSerializationApi::class)

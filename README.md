@@ -488,6 +488,7 @@ By default, `Avro` is configured with the following behavior:
 - `implicitEmptyCollections`: The non-nullable map and collection fields are considered empty when decoding if the writer record's schema does not contain this field.
   - If `implicitNulls` is true, it takes precedence so the empty collections are set as null if the value is missing instead of an empty collection.
 - `validateSerialization`: There is no validation of the schema when encoding or decoding data, which means that serializing using a custom serializer could lead to unexpected behavior. Be careful with your custom serializers. More details [in this section](#set-a-custom-schema).
+  - To troubleshoot an encoding or decoding issue without changing your code, set the environment variable `AVRO4K_VALIDATE_SERIALIZATION` to `true`: it enables the validation on the default `Avro` instance, and on the instances created with `Avro { ... }` that don't set `validateSerialization`.
 - `fieldNamingStrategy`: The record's field naming strategy is using the original kotlin field name. To change it, [check this section](#changing-records-field-name).
 - `logicalTypes`: Indicates how a logical type should be deserialized when decoding generically to `Any`. Check this section for more details: [generic decoding](#generic-decoding-for-decoding-a-type-that-is-not-known-at-compile-time).
 

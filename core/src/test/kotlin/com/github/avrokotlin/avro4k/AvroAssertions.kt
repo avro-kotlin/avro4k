@@ -27,10 +27,8 @@ internal class AvroEncodingAssertions<T>(
     private val valueToEncode: T,
     private val serializer: KSerializer<T>,
 ) {
-    private var avro: Avro =
-        Avro {
-            validateSerialization = true
-        }
+    // A new instance per assertion, as tests declare different classes with the same serial name that would collide in a shared instance's caches
+    private var avro: Avro = Avro {}
 
     fun withConfig(builder: AvroBuilder.() -> Unit): AvroEncodingAssertions<T> {
         this.avro = Avro(from = avro, builderAction = builder)

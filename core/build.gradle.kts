@@ -25,3 +25,8 @@ spotless {
         prettier()
     }
 }
+
+tasks.test {
+    // Validates the encoding and decoding done with the default Avro instance, and the instances built from it
+    environment("AVRO4K_VALIDATE_SERIALIZATION", "true")
+}

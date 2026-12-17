@@ -239,6 +239,8 @@ public class AvroBuilder internal constructor(avro: Avro) {
     public var implicitEmptyCollections: Boolean = avro.configuration.implicitEmptyCollections
 
     /**
+     * By default `false`, unless the environment variable `AVRO4K_VALIDATE_SERIALIZATION` is set to `true`.
+     *
      * @see AvroConfiguration.validateSerialization
      */
     @ExperimentalAvro4kApi

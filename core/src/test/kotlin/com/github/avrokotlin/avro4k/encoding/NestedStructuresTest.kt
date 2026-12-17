@@ -7,8 +7,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.serialization.Serializable
 
 class NestedStructuresTest : StringSpec({
-    val avro = Avro { validateSerialization = true }
-
     "list of records with nested lists and maps round trips" {
         val value =
             Outer(
@@ -24,9 +22,9 @@ class NestedStructuresTest : StringSpec({
                 tail = listOf(listOf(1, 2), emptyList(), listOf(3))
             )
 
-        val bytes = avro.encodeToByteArray(Outer.serializer(), value)
+        val bytes = Avro.encodeToByteArray(Outer.serializer(), value)
 
-        avro.decodeFromByteArray(avro.schema(Outer.serializer()), Outer.serializer(), bytes) shouldBe value
+        Avro.decodeFromByteArray(Avro.schema(Outer.serializer()), Outer.serializer(), bytes) shouldBe value
     }
 })
 

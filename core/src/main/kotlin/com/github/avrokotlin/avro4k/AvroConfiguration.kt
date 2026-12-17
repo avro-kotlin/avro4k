@@ -49,14 +49,14 @@ public data class AvroConfiguration(
      *
      * Set it to `true` to enable validation in case of failure, mainly for debug purpose.
      *
-     * By default `false`, unless the environment variable `AVRO4K_VALIDATE_SERIALIZATION` is set to `true`:
-     * it then enables it on the default [Avro] instance and on the instances built from it.
+     * By default `false`, unless the environment variable `AVRO4K_VALIDATE_SERIALIZATION` is set to `true`.
+     * It then applies to the default [Avro] instance, and to the instances created with `Avro { ... }` that don't set it.
      *
      * @see [org.apache.avro.io.ValidatingEncoder]
      * @see [org.apache.avro.io.ValidatingDecoder]
      */
     @ExperimentalAvro4kApi
-    val validateSerialization: Boolean = false,
+    val validateSerialization: Boolean = System.getenv(VALIDATE_SERIALIZATION_ENV_VAR).toBoolean(),
     /**
      * Resolves a logical type name to its corresponding [kotlinx.serialization.KSerializer] for generic decoding with [AnySerializer].
      *
@@ -82,6 +82,8 @@ public data class AvroConfiguration(
             LOGICAL_TYPE_NAME_LOCAL_TIMESTAMP_NANOS to LocalDateTimeSerializer
         ),
 )
+
+private const val VALIDATE_SERIALIZATION_ENV_VAR = "AVRO4K_VALIDATE_SERIALIZATION"
 
 /**
  * @see AvroConfiguration.fieldNamingStrategy

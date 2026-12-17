@@ -18,7 +18,7 @@ class ValidateSerializationTest : StringSpec({
         }
     }
 
-    "instance built from the default one validates the serialization when enabled by the environment variable" {
+    "instance created with Avro { } validates the serialization when enabled by the environment variable" {
         shouldThrow<AvroTypeException> {
             Avro {}.encodeToByteArray(Outer.serializer(), Outer(Inner(1, 2), "after"))
         }

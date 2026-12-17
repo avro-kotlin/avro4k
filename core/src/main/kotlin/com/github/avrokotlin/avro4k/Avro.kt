@@ -46,7 +46,7 @@ public sealed class Avro(
     internal val enumResolver = EnumResolver()
 
     public companion object Default : Avro(
-        AvroConfiguration(validateSerialization = System.getenv(VALIDATE_SERIALIZATION_ENV_VAR).toBoolean()),
+        AvroConfiguration(),
         JavaStdLibSerializersModule +
             JavaTimeSerializersModule +
             KotlinStdLibSerializersModule +
@@ -297,8 +297,6 @@ public class AvroBuilder internal constructor(avro: Avro) {
             logicalTypes = logicalTypes
         )
 }
-
-private const val VALIDATE_SERIALIZATION_ENV_VAR = "AVRO4K_VALIDATE_SERIALIZATION"
 
 private class AvroImpl(configuration: AvroConfiguration, serializersModule: SerializersModule) :
     Avro(configuration, serializersModule)

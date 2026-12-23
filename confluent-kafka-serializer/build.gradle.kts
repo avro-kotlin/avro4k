@@ -21,6 +21,11 @@ dependencies {
         exclude(group = "org.apache.avro")
         exclude(group = "org.apache.commons", module = "commons-compress")
     }
+    // main compiles against the oldest supported version, tests run against the latest one
+    testImplementation(libs.confluent.latest.kafka.avro.serializer) {
+        exclude(group = "org.apache.avro")
+        exclude(group = "org.apache.commons", module = "commons-compress")
+    }
     testImplementation(libs.kotest.junit5)
     testImplementation(libs.kotest.core)
     testImplementation(libs.mockk)

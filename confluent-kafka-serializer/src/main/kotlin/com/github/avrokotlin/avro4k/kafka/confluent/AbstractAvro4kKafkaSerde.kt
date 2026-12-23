@@ -188,6 +188,14 @@ public abstract class AbstractAvro4kKafkaDeserializer<T : Any>(
         super<AbstractKafkaAvroDeserializer>.configure(deserializerConfig(configs))
     }
 
+    /**
+     * Called by Confluent instead of the 3-parameter overload from 8.3.3 and 8.4.1.
+     * Not an `override`: avro4k compiles against 8.3.2, which doesn't have it.
+     */
+    protected open fun getDatumReader(subject: String?, writerSchemaId: SchemaId?, writerSchema: Schema?, readerSchema: Schema?): DatumReader<*> {
+        return getDatumReader(writerSchemaId, writerSchema, readerSchema)
+    }
+
     override fun getDatumReader(writerSchemaId: SchemaId?, writerSchema: Schema?, readerSchema: Schema?): DatumReader<*> {
         // Avro4k natively supports schema evolution, and it needs to rely on the writer schema only to decode the data.
         return avro.getDatumReader<Any>(

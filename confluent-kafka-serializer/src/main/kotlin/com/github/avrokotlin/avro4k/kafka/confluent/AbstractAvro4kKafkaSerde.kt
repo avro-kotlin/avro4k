@@ -188,7 +188,20 @@ public abstract class AbstractAvro4kKafkaDeserializer<T : Any>(
         super<AbstractKafkaAvroDeserializer>.configure(deserializerConfig(configs))
     }
 
-    override fun getDatumReader(writerSchemaId: SchemaId?, writerSchema: Schema?, readerSchema: Schema?): DatumReader<*> {
+    /**
+     * Called by Confluent 8.3.3 and later 8.3 versions, and by 8.4.1 and later.
+     * From 8.3.4 and 8.4.2, Confluent builds its own datum reader instead when it reads variants raw: with
+     * `avro.use.logical.type.converters` enabled, domain rules on the writer schema and a variant in it.
+     */
+    override fun getDatumReader(subject: String?, writerSchemaId: SchemaId?, writerSchema: Schema?, readerSchema: Schema?): DatumReader<*> {
+        return getDatumReader(writerSchemaId, writerSchema, readerSchema)
+    }
+
+    /**
+     * Called by Confluent 8.3.2 and 8.4.0.
+     * Not an `override`: avro4k compiles against a Confluent version that doesn't declare it.
+     */
+    protected open fun getDatumReader(writerSchemaId: SchemaId?, writerSchema: Schema?, readerSchema: Schema?): DatumReader<*> {
         // Avro4k natively supports schema evolution, and it needs to rely on the writer schema only to decode the data.
         return avro.getDatumReader<Any>(
             requireNotNull(writerSchema ?: readerSchema) {

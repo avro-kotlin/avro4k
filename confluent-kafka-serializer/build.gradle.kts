@@ -32,21 +32,14 @@ dependencies {
     testImplementation(libs.mockk)
 }
 
-val confluentSerializerModule = libs.confluent.kafka.avro.serializer.get().module
-confluentVersionsWithOwnTestTask.forEach { confluentVersion ->
-    val taskSuffix = confluentVersion.replace('.', '_')
-    val runtimeClasspath = configurations.resolvable("testRuntimeClasspathConfluent$taskSuffix") {
-        extendsFrom(configurations.testImplementation.get(), configurations.testRuntimeOnly.get())
-        attributes.addAllLater(configurations.testRuntimeClasspath.get().attributes)
-        resolutionStrategy.eachDependency {
-            if (requested.module == confluentSerializerModule) useVersion(confluentVersion)
-        }
+confluentVersionsWithOwnTestTask.forEach { version ->
+    val confluentClasspath = configurations.create("testConfluent${version}RuntimeClasspath") {
+        extendsFrom(configurations.testRuntimeClasspath.get())
+        resolutionStrategy.force("io.confluent:kafka-avro-serializer:$version")
     }
-    val confluentTest = tasks.register<Test>("testConfluent$taskSuffix") {
-        description = "Runs the tests against Confluent $confluentVersion."
-        group = LifecycleBasePlugin.VERIFICATION_GROUP
+    val confluentTest = tasks.register<Test>("testConfluent$version") {
         testClassesDirs = sourceSets.test.get().output.classesDirs
-        classpath = sourceSets.test.get().output + sourceSets.main.get().output + runtimeClasspath.get()
+        classpath = sourceSets.test.get().output + sourceSets.main.get().output + confluentClasspath
     }
     tasks.test { dependsOn(confluentTest) }
 }
